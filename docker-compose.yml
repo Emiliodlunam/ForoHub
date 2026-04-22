@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: forohub_db
+    environment:
+      POSTGRES_DB: forohub_db
+      POSTGRES_USER: forohub
+      POSTGRES_PASSWORD: forohub123
+    ports:
+      - "5432:5432"
+    volumes:
+      - forohub_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forohub -d forohub_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: forohub_app
+    ports:
+      - "8080:8080"
+    environment:
+      DB_USER: forohub
+      DB_PASSWORD: forohub123
+      JWT_SECRET: forohub-super-secret-jwt-key-2024
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/forohub_db
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  forohub_data:
